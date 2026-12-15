@@ -28,7 +28,7 @@ export function Home() {
   const trend = first && !["rating", "yesno"].includes(of(first).kind) ? of(first) : undefined;
   return (
     <div className="home">
-      <header className="top"><h1>{show(today, { weekday: "long", day: "numeric", month: "long" })}</h1><a className="iconbtn" href="#/settings" aria-label={S.nav.settings}><Icon name="gear" size={24} /></a></header>
+      <header className="top"><h1><img className="brand light" src={`${import.meta.env.BASE_URL}logo-mark.png`} alt={S.app} width="48" height="20" /><img className="brand dark" src={`${import.meta.env.BASE_URL}logo-mark-dark.png`} alt="" width="48" height="20" />{show(today, { weekday: "long", day: "numeric", month: "long" })}</h1><a className="iconbtn" href="#/settings" aria-label={S.nav.settings}><Icon name="gear" size={24} /></a></header>
       <PersonSwitch who={who} set={setWho} />
       {!ts.length ? <p className="card empty">{S.home.empty(personName(who))}</p> : <>
         {food && <section className="card dialcard"><Dial first={by(`${food.id}/first`)!} last={by(`${food.id}/last`)!} fast={by(`${food.id}/fast`)!} win={by(`${food.id}/window`)!} tracker={food} /></section>}

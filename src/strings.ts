@@ -1,7 +1,7 @@
 /** Every text in the app, so a Slovenian version can be added as a second object. */
 export const S = {
   locale: "en-GB",
-  app: "Tracker", gregor: "Gregor", hana: "Hana", none: "–", yes: "Yes", no: "No", save: "Save", cancel: "Cancel", done: "Done", close: "Close", back: "Back",
+  app: "G&H Track", gregor: "Gregor", hana: "Hana", none: "–", yes: "Yes", no: "No", save: "Save", cancel: "Cancel", done: "Done", close: "Close", back: "Back",
   ofFive: "of 5", daysInSeven: "days in 7", inSevenDays: "in 7 days", average: "average",
   unitInSevenDays: (u: string) => `${u} in 7 days`, unitADay: (u: string) => `${u} a day`,
   days: (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} ${n === 1 ? "day" : "days"}`,
