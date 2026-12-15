@@ -96,6 +96,9 @@ export function PartBars({ whole, part, days, target, tone, height = 168 }: { wh
   }}</Sized>;
 }
 
+// Defined once, so it runs when the calendar appears and not again while someone is scrolling it.
+const toNewest = (el: HTMLDivElement | null) => { if (el) el.scrollLeft = el.scrollWidth; };
+
 /** Calendar of days: shades for ratings, filled or empty for yes/no. Weeks run Monday to Sunday. */
 export function Calendar({ m, weeks, tone, today, big }: { m: Metric; weeks: number; tone: Tone; today: string; big?: boolean }) {
   const n = useNeutral(), start = addDays(weekStart(today), -7 * (weeks - 1)), rating = m.kind === "rating";
@@ -112,7 +115,7 @@ export function Calendar({ m, weeks, tone, today, big }: { m: Metric; weeks: num
     }
     const pl = 16, c = Math.max(11, Math.min(26, (w - pl - (weeks - 1) * g) / weeks)), full = Math.max(w, pl + weeks * (c + g)), months = Array.from({ length: weeks }, (_, i) => addDays(start, i * 7));
     // A year does not fit a phone at a readable size: it scrolls sideways and opens at the newest week.
-    return <div className="side" tabIndex={full > w ? 0 : undefined} role={full > w ? "group" : undefined} aria-label={full > w ? title : undefined} ref={(el) => { if (el) el.scrollLeft = el.scrollWidth; }}><svg width={full} height={18 + 7 * (c + g)} role="img" aria-label={title} className="chart">
+    return <div className="side" tabIndex={full > w ? 0 : undefined} role={full > w ? "group" : undefined} aria-label={full > w ? title : undefined} ref={toNewest}><svg width={full} height={18 + 7 * (c + g)} role="img" aria-label={title} className="chart">
       {[0, 2, 4, 6].map((j) => <text key={j} x="0" y={18 + j * (c + g) + c / 2 + 4} className="axis small">{show(addDays(start, j), { weekday: "narrow" })}</text>)}
       {months.map((d, i) => (i === 0 || d.slice(0, 7) !== months[i - 1].slice(0, 7)) && (i === 0 ? d.slice(0, 7) === (months[Math.ceil(26 / (c + g))] ?? d).slice(0, 7) : true) && i * (c + g) + 24 < full - pl ? <text key={d} x={pl + i * (c + g)} y="11" className="axis small">{show(d, { month: "short" })}</text> : null)}
       {range(addDays(start, weeks * 7 - 1), weeks * 7).filter((d) => d <= today).map((d, i) => { const f = fill(d); return <rect key={d} x={pl + Math.floor(i / 7) * (c + g) + (f === "none" ? 0.5 : 0)} y={18 + (i % 7) * (c + g) + (f === "none" ? 0.5 : 0)} width={Math.max(1, c - (f === "none" ? 1 : 0))} height={Math.max(1, c - (f === "none" ? 1 : 0))} rx={Math.min(6, c / 4)} fill={f} className={f === "none" ? "open" : ""}><title>{`${show(d, { weekday: "short", day: "numeric", month: "short" })}: ${dayValue(m, m.values.get(d))}`}</title></rect>; })}
