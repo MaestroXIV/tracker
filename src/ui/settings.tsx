@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { todo } from "../model/todo.ts";
+import { current, deviceCode, pushSupported, readTimes, reminderText, saveTimes, secretName, SECRETS_URL, subscribe, VAPID_PUBLIC_KEY, type Slot, type Times } from "../reminders.ts";
 import type { Field, FieldType, Tracker } from "../model/types.ts";
 import { toCell } from "../sync/sheets.ts";
 import { S } from "../strings.ts";
@@ -14,6 +16,7 @@ export function Settings() {
     <div className="settings">
       <header className="top"><h1>{S.settings.title}</h1></header>
       {!demo && <Drive />}
+      {!demo && <Reminders />}
       <Trackers />
       <section className="card"><h2>{S.settings.appearance}</h2><Switch label={S.settings.appearance} value={theme} onChange={setTheme} options={[["auto", S.settings.auto], ["light", S.settings.light], ["dark", S.settings.dark]]} /></section>
       <section className="card"><h2>{S.settings.data}</h2><div className="stackbtns"><button type="button" className="btn soft" onClick={() => exportCsv(store)}>{S.settings.csv}</button>{!demo && <><a className="btn soft" href="?demo">{S.settings.demo}</a><Reset /></>}</div></section>
@@ -48,6 +51,40 @@ function Share() {
     engine.share(mail.trim(), (id) => `${location.origin}${location.pathname}#join=${id}`, S.settings.shareMail).then(() => setMsg({ ok: true, t: S.settings.sent }), (x) => setMsg({ ok: false, t: x instanceof Error ? x.message : String(x) })).finally(() => setBusy(false));
   };
   return <details><summary>{S.settings.share}</summary><p className="mut note">{S.settings.shareNote}</p><form className="form" noValidate onSubmit={send}><label className="lab">{S.settings.email}<input className="field" type="email" autoComplete="off" value={mail} onChange={(e) => setMail(e.target.value)} /></label><button className="btn" disabled={busy}>{S.settings.send}</button>{msg && <p className={msg.ok ? "note" : "err"} role="status">{msg.t}</p>}</form></details>;
+}
+
+function Reminders() {
+  const { store, me, today } = useApp(), [sub, setSub] = useState<PushSubscription | null>(null), [times, setTimes] = useState(readTimes), [changed, setChanged] = useState(false);
+  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [copied, setCopied] = useState(false), [offNote, setOffNote] = useState(false), ok = pushSupported();
+  useEffect(() => { if (ok) void current().then(setSub, () => setSub(null)); }, [ok]);
+  const R = S.reminders, name = secretName(me), code = sub ? deviceCode(sub, times) : "";
+  const pick = (slot: Slot, h: number) => { const t: Times = { ...times, [slot]: h }; setTimes(t); saveTimes(t); if (sub) setChanged(true); setCopied(false); };
+  const on = () => { setBusy(true); setError(""); setOffNote(false); subscribe().then(setSub, (e) => setError(e instanceof Error && e.message === "denied" ? R.denied : R.failed)).finally(() => setBusy(false)); };
+  const off = () => { void sub?.unsubscribe().finally(() => { setSub(null); setChanged(false); setOffNote(true); }); };
+  const copy = () => void navigator.clipboard.writeText(code).then(() => setCopied(true), () => setCopied(false));
+  const example = async (slot: Slot) => {
+    const reg = await navigator.serviceWorker.ready, items = todo(store.mine().filter((t) => !t.archived).sort((a, b) => a.order - b.order), (t, f) => store.value(today, t, f), S.home.ratings), x = reminderText(slot, items);
+    await reg.showNotification(x.title, { body: x.body, tag: "reminder", icon: `${import.meta.env.BASE_URL}icon-192.png` });
+  };
+  const hours = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  return (
+    <section className="card"><h2>{R.heading}</h2>
+      <p className="mut note">{R.intro}</p>
+      {!VAPID_PUBLIC_KEY ? <p className="note warn">{R.notSetUp}</p> : !ok ? <p className="note warn">{R.unsupported}</p> : <>
+        <div className="pair">{(["morning", "evening"] as const).map((slot) => <label key={slot} className="lab">{R[slot]}<select className="field" value={times[slot]} onChange={(e) => pick(slot, Number(e.target.value))}>{(slot === "morning" ? hours(5, 12) : hours(16, 23)).map((h) => <option key={h} value={h}>{R.hour(h)}</option>)}</select></label>)}</div>
+        {sub ? <>
+          <p className="note">{R.step} {me === "gregor" ? R.stepMe(name) : R.stepOther(name)}</p>
+          {changed && <p className="note warn">{R.changed}</p>}
+          <label className="lab">{R.code}<textarea className="field code" readOnly rows={3} value={code} onFocus={(e) => e.target.select()} /></label>
+          <div className="ctl"><button type="button" className="btn" onClick={copy}>{copied ? R.copied : R.copy}</button>
+            {me === "gregor" ? <a className="btn soft" href={SECRETS_URL} target="_blank" rel="noreferrer">{R.github}</a> : "share" in navigator && <button type="button" className="btn soft" onClick={() => void navigator.share({ text: code }).catch(() => undefined)}>{R.send}</button>}</div>
+          <div className="ctl"><button type="button" className="link" onClick={() => void example("morning")}>{R.example}</button><button type="button" className="link" onClick={off}>{R.off}</button></div>
+        </> : <div className="ctl"><button type="button" className="btn" disabled={busy} onClick={on}>{busy ? R.turning : R.on}</button></div>}
+        {offNote && <p className="mut note small">{R.offNote(name)}</p>}
+        {error && <p className="err" role="alert">{error}</p>}
+      </>}
+    </section>
+  );
 }
 
 function Trackers() {

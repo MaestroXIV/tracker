@@ -2,7 +2,8 @@ import { useState, type ReactNode } from "react";
 import { addDays, range, show } from "../model/dates.ts";
 import { goalText, clock, delta, short, span, unitText, withUnit } from "../model/format.ts";
 import { goal, mean, primaryOf, rolling, summary, type Metric } from "../model/metrics.ts";
-import type { Group, Owner, Tracker } from "../model/types.ts";
+import { todo } from "../model/todo.ts";
+import type { Owner, Tracker } from "../model/types.ts";
 import { S } from "../strings.ts";
 import { Calendar, PartBars, smooth, Spark, Trend } from "./charts.tsx";
 import { personName, Sized, Switch, useApp, useTone } from "./context.tsx";
@@ -118,12 +119,6 @@ function Dial({ first, last, fast, win, tracker }: { first: Metric; last: Metric
 
 function Todo({ trackers }: { trackers: Tracker[] }) {
   const { store, today } = useApp(), tone = useTone();
-  const items = (["morning", "day", "evening"] as Group[]).flatMap((g) => trackers.flatMap((t) => {
-    const missing = t.fields.filter((f) => f.group === g && !f.optional && store.value(today, t.id, f.id) === null);
-    const times = missing.filter((f) => f.type === "time" && t.fields.length > 1), others = missing.filter((f) => !times.includes(f));
-    // Any amount logged means spending is done for now; it can still grow during the day.
-    const spent = t.derive === "sum" && t.fields.some((f) => store.value(today, t.id, f.id) !== null);
-    return [...times.map((f) => ({ t, g, label: f.name })), ...(others.length && !spent ? [{ t, g, label: t.derive === "fast" ? S.home.ratings(t.name) : t.name }] : [])];
-  }));
+  const items = todo(trackers, (t, f) => store.value(today, t, f), S.home.ratings);
   return <section className="card"><h2>{S.home.todo}</h2>{items.length ? <div className="chips">{items.map(({ t, g, label }) => { const c = tone(t); return <a key={t.id + g + label} href={`#/log/${today}/${t.id}.${g}`} style={{ background: c.fill, color: c.ink }}><Icon name={t.icon} />{label}</a>; })}</div> : <p className="mut note">{S.home.allDone}</p>}</section>;
 }

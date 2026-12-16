@@ -66,3 +66,4 @@ main>div{display:flex;flex-direction:column;gap:12px}
 @media (prefers-reduced-motion:no-preference){.tile .level{animation:rise .5s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{height:0}}}
 
 .start .logo{width:min(320px,80%);height:auto;align-self:center;margin-bottom:8px}.top .brand{height:20px;width:auto;flex:none}img.dark{display:none}[data-theme=dark] img.dark{display:block}[data-theme=dark] img.light{display:none}
+.field.code{font:13px/1.4 ui-monospace,monospace;resize:none;word-break:break-all;color:var(--ink)}

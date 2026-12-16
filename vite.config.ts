@@ -8,8 +8,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      // Own service worker, so it can also show the morning and evening reminders (src/sw.ts).
+      strategies: "injectManifest", srcDir: "src", filename: "sw.ts",
+      injectManifest: { globPatterns: ["**/*.{js,css,html,png}", "**/*latin-wght-normal*.woff2"] },
       includeAssets: ["icon-192.png", "apple-touch-icon.png", "logo.png", "logo-mark.png", "logo-dark.png", "logo-mark-dark.png"],
-      workbox: { globPatterns: ["**/*.{js,css,html,png}", "**/*latin-wght-normal*.woff2"], navigateFallback: "/tracker/index.html", navigateFallbackDenylist: [/\/(privacy|terms|about)\.html$/] },
       manifest: {
         id: "/tracker/", name: "G&H Track", short_name: "G&H Track", description: "Private daily tracker",
         start_url: "/tracker/", scope: "/tracker/", display: "standalone", background_color: "#ffffff", theme_color: "#dfe9ef",
