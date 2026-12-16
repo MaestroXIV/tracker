@@ -109,6 +109,38 @@ try {
   await G.p.goto(`${A}#/log`); ok("new tracker can be logged", (await G.p.getByRole("heading", { name: "Čitanje" }).count()) === 1);
   const dl = G.p.waitForEvent("download"); await G.p.goto(`${A}#/settings`); await tap(G.p, "Export everything as CSV"); const fs = await import("node:fs"); const csv = fs.readFileSync(await (await dl).path(), "utf8");
   ok("CSV export", csv.includes("Gregor,Weight,Weight,82.7,kg,shared") && csv.includes("Hana,Water"), csv.slice(0, 300));
+
+  console.log("Reminders");
+  if (!process.env.VITE_VAPID_PUBLIC_KEY) throw new Error("Build with VITE_VAPID_PUBLIC_KEY set (any key from npx web-push generate-vapid-keys) to check reminders.");
+  // Push needs a real profile: Chrome has no Push API in the throwaway contexts used above.
+  const os = await import("node:os"), dir = fs.mkdtempSync(`${os.tmpdir()}/tracker-push-`);
+  const R = await chromium.launchPersistentContext(dir, { executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", viewport: { width: 380, height: 800 }, timezoneId: "Europe/Ljubljana" });
+  try {
+    await R.grantPermissions(["notifications"], { origin: "http://localhost:4173" });
+    // Subscribing asks Google's push service, which this check cannot reach, so the page gets a stand-in; the push itself goes through Chrome below.
+    await R.addInitScript(() => { let sub = null; PushManager.prototype.getSubscription = async () => sub;
+      PushManager.prototype.subscribe = async () => (sub = { endpoint: "https://fcm.googleapis.com/fcm/send/test", toJSON() { return { endpoint: this.endpoint, keys: { p256dh: "k", auth: "a" } }; }, unsubscribe: async () => { sub = null; return true; } }); });
+    const p = R.pages()[0] ?? await R.newPage(); p.on("pageerror", (e) => errors.push(`push: ${e.message}`));
+    await p.goto(A); await tap(p, "Gregor"); await p.locator(".tile").first().waitFor();
+    await p.goto(`${A}#/log`); await p.locator('[aria-labelledby="gregor.weight.kg-l"]').fill("82"); await p.getByLabel("hours", { exact: true }).fill("7");
+    await p.locator('[aria-labelledby="gregor.sleep.score-l"]').fill("80"); await p.locator('[aria-labelledby="gregor.sleep.score-l"]').blur();
+    await p.goto(`${A}#/settings`); await p.locator("label.lab", { hasText: /^Evening/ }).locator("select").selectOption("22"); await tap(p, "Turn on reminders");
+    const codeBox = p.getByLabel("This phone's code"), code = async () => { try { return JSON.parse(await codeBox.inputValue()); } catch { return null; } };
+    ok("turning on shows the phone's code", await until(async () => (await code())?.evening === 22), await p.locator(".settings").innerText());
+    ok("the code holds the push address and time zone", /^https:/.test((await code())?.sub?.endpoint) && (await code())?.tz === "Europe/Ljubljana", JSON.stringify(await code()));
+    if (out) await p.locator("section", { hasText: "This phone's code" }).screenshot({ path: `${out}/reminders.png` });
+    const cdp = await R.newCDPSession(p), ids = [];
+    cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => ids.push(...e.registrations.filter((r) => r.scopeURL === A).map((r) => r.registrationId)));
+    await cdp.send("ServiceWorker.enable"); await until(() => ids.length > 0);
+    const push = (slot) => cdp.send("ServiceWorker.deliverPushMessage", { origin: "http://localhost:4173", registrationId: ids[0], data: JSON.stringify({ slot }) });
+    const shown = () => p.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body, n.data?.url]));
+    await push("evening");
+    ok("evening push lists what is still to log", await until(async () => (await shown()).some(([t, b]) => t === "Evening check-in" && /^Still to log: Workout, .* more\.$/.test(b) && !/Weight|Sleep/.test(b))), JSON.stringify(await shown()));
+    ok("tapping it opens the log", (await shown()).some(([, , u]) => /#\/log\/\d{4}-\d\d-\d\d\/gregor\.workout\.day$/.test(u)), JSON.stringify(await shown()));
+    await push("morning");
+    ok("morning push knows the morning is logged", await until(async () => (await shown()).some(([t, b]) => t === "Good morning" && /morning is logged/.test(b))), JSON.stringify(await shown()));
+    await tap(p, "Turn off"); ok("turning off removes the subscription", await until(async () => (await p.evaluate(async () => (await (await navigator.serviceWorker.ready).pushManager.getSubscription()) === null))));
+  } finally { await R.close(); }
 } catch (e) { failed++; console.log("FAIL  stopped:", e.message); }
 ok("no errors in the page", errors.length === 0, errors.join("\n"));
 await browser.close(); await server.close();

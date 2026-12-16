@@ -1,0 +1,36 @@
+name: Reminders
+on:
+  schedule:
+    # Every hour; each phone gets its reminder in the hour it chose, in its own time zone.
+    - cron: "7 * * * *"
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: Send this reminder to every phone now
+        type: choice
+        options: [morning, evening]
+        default: evening
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: reminders
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/remind.mjs
+        env:
+          SECRETS: ${{ toJSON(secrets) }}
+          SLOT: ${{ inputs.slot }}
+          VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
+      # GitHub turns scheduled workflows off after 60 days without a commit; enabling it again keeps reminders going.
+      - if: always() && github.event_name == 'schedule'
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/remind.yml/enable" || true
+        env:
+          GH_TOKEN: ${{ github.token }}

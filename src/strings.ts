@@ -54,6 +54,16 @@ export const S = {
     appearance: "Appearance", auto: "Automatic", light: "Light", dark: "Dark", data: "Data", csv: "Export everything as CSV", demo: "Open sample data", reset: "Remove data from this device", resetAsk: "Remove all entries from this device? What is already in Google Drive stays there.", resetPending: (n: number) => `${n} ${n === 1 ? "change has" : "changes have"} not reached Google Drive and would be lost.`, resetYes: "Remove",
     privacy: "Privacy policy", failConnect: "Google did not give access. Try again.", failScope: "Tracker needs the Drive permission. Connect again and tick the box.", failPopup: "The browser blocked Google's window. Allow pop-ups for this site and try again.", failLoad: "Google's sign-in did not load. Check the connection.",
   },
+  reminders: {
+    title: { morning: "Good morning", evening: "Evening check-in" }, open: { morning: "Time to log your morning.", evening: "Time to log your day." },
+    done: { morning: "Your morning is logged. Have a good day.", evening: "Everything for today is logged." }, still: (n: string[]) => `Still to log: ${n.join(", ")}.`, more: (n: number) => `${n} more`,
+    heading: "Reminders", intro: "A notification in the morning and in the evening that says what is still to log.", morning: "Morning", evening: "Evening", hour: (h: number) => `${String(h).padStart(2, "0")}:00`,
+    on: "Turn on reminders", turning: "Asking the phone…", off: "Turn off", example: "Show an example",
+    notSetUp: "Reminders are not set up for this app yet. See Reminders in the README.", unsupported: "This browser cannot show reminders. On iPhone, add the app to the Home Screen and open it from there.", denied: "Notifications are blocked for this app. Allow them in the phone's settings and try again.", failed: "The phone did not allow reminders. Try again.",
+    step: "One more step: reminders are sent from GitHub, so this phone's code has to be added there once.",
+    stepMe: (name: string) => `Copy the code and add it on GitHub as a new secret named ${name}.`, stepOther: (name: string) => `Send the code to Gregor. He adds it on GitHub as a new secret named ${name}.`,
+    code: "This phone's code", copy: "Copy code", copied: "Copied", send: "Send code", github: "Open GitHub secrets", changed: "The times changed, so the code changed too. Replace it on GitHub.", offNote: (name: string) => `Also delete the ${name} secret on GitHub, or the next reminder fails.`,
+  },
   form: {
     add: "New tracker", edit: "Edit tracker", name: "Name", colour: "Colour", fields: "Values to log", addField: "Add a value", fieldName: "Name", type: "Type", unit: "Unit", when: "Time of day", optional: "Optional", agg: "Over a week", aggMean: "Average", aggSum: "Total", remove: "Remove", needName: "Enter a name.", needField: "Every value needs a name.", primary: "Shown on Home", keep: "Existing values keep their type, so older entries stay readable.",
     types: { number: "Number", duration: "Duration (min)", time: "Time of day", rating: "Rating 1 to 5", yesno: "Yes or no" },
